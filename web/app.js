@@ -29,6 +29,7 @@ function passPage(c) {
   return `<h2>${safe(c.sat)} meets ${safe(c.other)}</h2>
     <p>${safe(c.country)}’s satellite and a ${safe(c.other_kind)}.</p>
     <p class="big">${km(c.km)}<small>km apart</small></p>
+    ${c.steps.some((x) => x.who === "Checker" && x.what.includes("out of date")) ? `<p><b>Newer data says ${km(c.own.km)} km, so this warning is probably out of date.</b></p>` : ""}
     <p>They pass at ${c.speed.toFixed(1)} km per second. Worst case, the chance of a crash is <b>${safe(c.chance_text)}</b>.</p>
     ${ruler(c)}
     <div class="answer"><i class="shape ${slug(c.answer)}"></i>The crew says: ${WORDS[c.answer].toLowerCase()}</div>

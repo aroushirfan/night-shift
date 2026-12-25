@@ -64,6 +64,8 @@ class State(TypedDict, total=False):
 def one_in(p):
     if p <= 0:
         return "almost zero"
+    if p >= 0.5:
+        return "very high"
     n = 1 / p
     if n >= 1000:
         digits = len(str(int(n))) - 2
@@ -87,6 +89,7 @@ def facts_of(w, own=None):
             lines.append(f"Our orbits are up to {own['newer_hours']:.0f} hours newer than the ones in the list.")
         if rules.out_of_date(own):
             lines.append("The newer orbits put them so far apart that the warning is probably out of date.")
+    lines.append("Our rule is to tell the human about serious ones that pass within 48 hours.")
     lines.append("NASA's team acts on chances above 1 in 10,000. This one is "
                  + ("ABOVE that line, so it is serious." if w["worst"] >= SERIOUS else "below that line."))
     return "\n".join(lines)
@@ -156,7 +159,7 @@ def build(brain, get_orbit, memory):
             if name == "past_nights":
                 past = memory(w["sat_id"], w["other_id"])
                 text = " ".join(
-                    f"Earlier night: we said {p['answer']} at {float(p['km']):.2f} km, "
+                    f"On an earlier run we said {p['answer']} at {float(p['km']):.2f} km, "
                     f"the human said {p['human'] or 'nothing'}." for p in past) or "We have not seen this pair before."
             elif name == "how_wrong_could_it_be":
                 a, b = (orbit.error_km(d) for d in w["ages"])

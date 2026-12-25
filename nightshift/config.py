@@ -38,5 +38,5 @@ ERROR_AT_START_KM = 1.0
 ERROR_PER_DAY_KM = 1.5
 BODY_RADIUS_KM = 0.01    # both objects together, a typical small-satellite guess
 
-LLM_MODEL = os.environ.get("LLM_MODEL", "openai/gpt-oss-20b")
+LLM_MODEL = os.environ.get("LLM_MODEL", "openai/gpt-oss-120b")
 LLM_BASE_URL = os.environ.get("LLM_BASE_URL", "https://api.groq.com/openai/v1")

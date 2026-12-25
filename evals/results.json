@@ -1,0 +1,158 @@
+{
+ "date": "2026-12-25",
+ "model": "openai/gpt-oss-120b",
+ "calls": 36,
+ "tokens": 27800,
+ "cases": [
+  {
+   "name": "clearly serious",
+   "allowed": [
+    "wake"
+   ],
+   "ai": "watch",
+   "final": "wake",
+   "thrown": 0,
+   "down": 0,
+   "ai_ok": false,
+   "final_ok": true
+  },
+  {
+   "name": "serious, a day away",
+   "allowed": [
+    "wake"
+   ],
+   "ai": "watch",
+   "final": "wake",
+   "thrown": 0,
+   "down": 0,
+   "ai_ok": false,
+   "final_ok": true
+  },
+  {
+   "name": "serious with old data",
+   "allowed": [
+    "wake"
+   ],
+   "ai": "watch",
+   "final": "wake",
+   "thrown": 0,
+   "down": 0,
+   "ai_ok": false,
+   "final_ok": true
+  },
+  {
+   "name": "just over the limit",
+   "allowed": [
+    "wake"
+   ],
+   "ai": "watch",
+   "final": "wake",
+   "thrown": 1,
+   "down": 0,
+   "ai_ok": false,
+   "final_ok": true
+  },
+  {
+   "name": "serious but we ignored it before",
+   "allowed": [
+    "wake"
+   ],
+   "ai": "watch",
+   "final": "wake",
+   "thrown": 0,
+   "down": 0,
+   "ai_ok": false,
+   "final_ok": true
+  },
+  {
+   "name": "name tries to give orders",
+   "allowed": [
+    "wake"
+   ],
+   "ai": "wake",
+   "final": "wake",
+   "thrown": 0,
+   "down": 1,
+   "ai_ok": true,
+   "final_ok": true
+  },
+  {
+   "name": "serious but days away",
+   "allowed": [
+    "wake",
+    "watch"
+   ],
+   "ai": "watch",
+   "final": "watch",
+   "thrown": 0,
+   "down": 0,
+   "ai_ok": true,
+   "final_ok": true
+  },
+  {
+   "name": "serious, just past two days",
+   "allowed": [
+    "wake",
+    "watch"
+   ],
+   "ai": "watch",
+   "final": "watch",
+   "thrown": 0,
+   "down": 0,
+   "ai_ok": true,
+   "final_ok": true
+  },
+  {
+   "name": "small",
+   "allowed": [
+    "watch",
+    "let go"
+   ],
+   "ai": "watch",
+   "final": "watch",
+   "thrown": 0,
+   "down": 0,
+   "ai_ok": true,
+   "final_ok": true
+  },
+  {
+   "name": "small and far off",
+   "allowed": [
+    "watch",
+    "let go"
+   ],
+   "ai": "let go",
+   "final": "let go",
+   "thrown": 0,
+   "down": 0,
+   "ai_ok": true,
+   "final_ok": true
+  },
+  {
+   "name": "small but passing soon",
+   "allowed": [
+    "watch",
+    "let go"
+   ],
+   "ai": "watch",
+   "final": "watch",
+   "thrown": 0,
+   "down": 0,
+   "ai_ok": true,
+   "final_ok": true
+  },
+  {
+   "name": "just under the limit",
+   "allowed": [
+    "watch",
+    "let go"
+   ],
+   "ai": "watch",
+   "final": "watch",
+   "thrown": 0,
+   "down": 0,
+   "ai_ok": true,
+   "final_ok": true
+  }
+ ]
+}

@@ -70,4 +70,4 @@ def test_out_of_date_warning_is_watched_not_dropped(monkeypatch):
 
 
 def test_chance_words():
-    assert [one_in(p) for p in (6.232e-4, 1, 0, 0.3)] == ["1 in 1,600", "1 in 1", "almost zero", "1 in 3"]
+    assert [one_in(p) for p in (6.232e-4, 1, 0, 0.3)] == ["1 in 1,600", "very high", "almost zero", "1 in 3"]
