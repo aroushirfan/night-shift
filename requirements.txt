@@ -1,0 +1,11 @@
+langgraph
+fastapi
+uvicorn
+sgp4
+psycopg[binary]
+pixeltable-pgserver
+openai
+httpx
+numpy
+python-dotenv
+pytest
