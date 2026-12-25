@@ -27,7 +27,7 @@ const vec = (lon, lat, r = 1) => [r * Math.cos(lat * RAD) * Math.cos(lon * RAD),
 
 export function makeGlobe(canvas) {
   const g = canvas.getContext("2d");
-  const s = { lon: 20, lat: 30, toLon: 20, toLat: 30, R: 100, cx: 0, cy: 0, pic: null, t: 0, dots: [], stars: [] };
+  const s = { lon: 20, lat: 30, toLon: 20, toLat: 30, R: 100, cx: 0, cy: 0, pic: null, live: null, showLive: false, marked: null, alarm: new Set(), onpick: null, t: 0, dots: [], stars: [] };
   let dpr = 1, w = 0, h = 0;
 
   s.resize = () => {
@@ -68,6 +68,37 @@ export function makeGlobe(canvas) {
     g.fillStyle = css.ink; for (const x of [-3, 3]) { g.beginPath(); g.arc(x, 0, 1.6, 0, 7); g.fill(); }
     g.restore();
   }
+  // Everybody at this very moment. The server sends one point per minute.
+  const spot = (track) => {
+    const i = Math.max(0, Math.min(track.length - 1.001, (Date.now() - s.live.start) / 6e4)), k = Math.floor(i), a = up(track[k]), b = up(track[k + 1]);
+    return a.map((v, j) => v + (b[j] - v) * (i - k));
+  };
+  function everybody() {
+    const seen = [];
+    for (const x of s.live.satellites) { const q = flat(spot(x.track)); if (!hidden(q)) seen.push([x, q]); }
+    seen.sort((a, b) => (a[0].id === s.marked) - (b[0].id === s.marked) || a[1][2] - b[1][2]);
+    const chosen = s.live.satellites.find((x) => x.id === s.marked);
+    if (chosen) trail(chosen.track, css.mine);
+    for (const [x, q] of seen) {
+      const on = x.id === s.marked, z = on ? 1.45 : 1;
+      g.save(); g.translate(q[0], q[1]); g.rotate(-0.5); g.scale(z, z); g.lineWidth = 1.5; g.strokeStyle = css.ink; g.fillStyle = s.alarm.has(x.id) ? css.theirs : css.mine;
+      g.beginPath(); g.rect(-12, -3, 6, 6); g.rect(6, -3, 6, 6); g.fill(); g.stroke();
+      g.beginPath(); g.roundRect(-5, -5, 10, 10, 3); g.fillStyle = "#fff8ea"; g.fill(); g.stroke();
+      g.fillStyle = css.ink; for (const e of [-2, 2]) { g.beginPath(); g.arc(e, 0, 1, 0, 7); g.fill(); }
+      g.restore();
+      if (on) {
+        g.font = "600 14px Onest,sans-serif"; const wide = g.measureText(x.name).width + 16, left = q[0] + wide + 24 > w ? q[0] - wide - 18 : q[0] + 18;
+        g.beginPath(); g.roundRect(left, q[1] - 13, wide, 26, 13); g.fillStyle = "#fff8ea"; g.fill();
+        g.fillStyle = css.ink; g.textBaseline = "middle"; g.fillText(x.name, left + 8, q[1] + 1);
+      }
+    }
+    s.near = (px, py) => { const best = seen.map(([x, q]) => [Math.hypot(q[0] - px, q[1] - py), x.id]).sort((a, b) => a[0] - b[0])[0]; return best && best[0] < 22 ? best[1] : null; };
+  }
+  s.lookAt = (id) => {
+    s.marked = id; const x = s.live?.satellites.find((v) => v.id === id); if (!x) return;
+    const p = x.track[Math.max(0, Math.min(x.track.length - 1, Math.floor((Date.now() - s.live.start) / 6e4)))];
+    s.toLon = p[0]; s.toLat = Math.max(-55, Math.min(55, p[1] * .75));
+  };
   s.draw = () => {
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
     g.fillStyle = "#fff8ea";
@@ -78,13 +109,14 @@ export function makeGlobe(canvas) {
     const sea = g.createRadialGradient(s.cx - s.R * .3, s.cy - s.R * .4, s.R * .1, s.cx, s.cy, s.R);
     sea.addColorStop(0, "#a3b1e6"); sea.addColorStop(.75, css.sea); sea.addColorStop(1, css.seaEdge);
     g.beginPath(); g.arc(s.cx, s.cy, s.R, 0, 7); g.fillStyle = sea; g.fill();
-    const sun = s.pic ? vec(...s.pic.sun) : [1, 0, 0], size = Math.max(1.1, s.R / 118);
+    const live = s.showLive && s.live, sun = live ? vec(...s.live.sun) : s.pic ? vec(...s.pic.sun) : [1, 0, 0], size = Math.max(1.1, s.R / 118);
     for (const d of s.dots) {
       const p = flat(d); if (p[2] < 0.02) continue;
       g.fillStyle = d[0] * sun[0] + d[1] * sun[1] + d[2] * sun[2] > -0.05 ? css.day : css.night;
       g.beginPath(); g.arc(p[0], p[1], size * (0.45 + 0.75 * p[2]), 0, 7); g.fill();
     }
     g.beginPath(); g.arc(s.cx, s.cy, s.R, 0, 7); g.lineWidth = 2; g.strokeStyle = css.ink; g.stroke();
+    if (live) { everybody(); return; }
     if (!s.pic) return;
     const { mine, theirs } = s.pic;
     if (theirs.length) trail(theirs, css.theirs);
@@ -114,7 +146,12 @@ export function makeGlobe(canvas) {
     s.lon = s.toLon = grab[2] - (e.clientX - grab[0]) / s.R * 57;
     s.lat = s.toLat = Math.max(-80, Math.min(80, grab[3] + (e.clientY - grab[1]) / s.R * 57));
   });
-  for (const n of ["pointerup", "pointercancel"]) canvas.addEventListener(n, () => { grab = null; });
+  for (const n of ["pointerup", "pointercancel"]) canvas.addEventListener(n, (e) => {
+    if (n === "pointerup" && grab && s.showLive && s.near && Math.hypot(e.clientX - grab[0], e.clientY - grab[1]) < 5) {
+      const r = canvas.getBoundingClientRect(), id = s.near(e.clientX - r.left, e.clientY - r.top); if (id) s.onpick?.(id);
+    }
+    grab = null;
+  });
   landDots().then((d) => { s.dots = d; s.draw(); });
   return s;
 }

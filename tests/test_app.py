@@ -30,6 +30,19 @@ def test_decisions(client):
     assert client.post("/api/cases/1/decision", json={"choice": "steer"}).status_code == 422
 
 
+def test_fleet_can_be_changed_on_the_page(client, monkeypatch):
+    monkeypatch.setattr(web.feed, "saved_names", lambda: {99: "AALTO-9 [+]"})
+    assert client.post("/api/fleet", json={"id": 99, "on": True}).json() == {"saved": True}
+    assert any(s["name"] == "AALTO-9" and s["on"] for s in client.get("/api/fleet").json()["satellites"])
+    assert client.post("/api/fleet", json={"id": 98, "on": True}).status_code == 400
+    assert client.get("/api/find?q=a").status_code == 422
+
+
+def test_sky_uses_only_saved_orbits(client, monkeypatch):
+    monkeypatch.setattr(web.feed, "saved_orbit", lambda i: None)
+    assert client.get("/api/sky").json()["satellites"] == []
+
+
 def test_other_websites_are_refused(client):
     assert client.get("/api/night", headers={"origin": "https://evil.example"}).status_code == 403
     assert client.get("/api/night", headers={"host": "evil.example"}).status_code == 403

@@ -105,6 +105,43 @@ def fetch_orbit(cat_id):
     return rows[0] if rows and rows[0].get("MEAN_MOTION") else None
 
 
+def saved_orbit(cat_id):
+    """The orbit we already have, however old. Never downloads."""
+    f = RAW / "orbits" / f"{int(cat_id)}.csv"
+    rows = list(csv.DictReader(io.StringIO(f.read_text(encoding="utf-8")))) if f.exists() else []
+    return rows[0] if rows and rows[0].get("MEAN_MOTION") else None
+
+
+_seen = {}
+
+
+def saved_names():
+    """{number: name} of everything in the list we already have. Read once per file, because it is big."""
+    f = RAW / "socrates.csv"
+    if not f.exists():
+        return {}
+    stamp = f.stat().st_mtime
+    if _seen.get("stamp") != stamp:
+        names = {}
+        for r in csv.DictReader(io.StringIO(f.read_text(encoding="utf-8"))):
+            for n in "12":
+                if (r.get(f"NORAD_CAT_ID_{n}") or "").isdigit():
+                    names.setdefault(int(r[f"NORAD_CAT_ID_{n}"]), r[f"OBJECT_NAME_{n}"])
+        _seen.update(stamp=stamp, names=names)
+    return _seen["names"]
+
+
+def find(words, limit=12):
+    """Working satellites whose name has these words."""
+    words = str(words).upper().split()
+    out = []
+    for number, raw in saved_names().items():
+        name, status = split_status(raw)
+        if words and all(w in name.upper() or w == str(number) for w in words) and kind_of(name, status) == "working satellite":
+            out.append({"id": number, "name": name})
+    return sorted(out, key=lambda x: (len(x["name"]), x["name"]))[:limit]
+
+
 def fleet_warnings(rows, now, fleet=FLEET):
     """Future passes of our satellites. If the same two meet often, keep the worst one."""
     worst, total = {}, 0

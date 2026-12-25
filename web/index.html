@@ -21,7 +21,8 @@
       <svg id="ring" aria-hidden="true"></svg>
       <div id="beads" role="group" aria-label="Warnings, placed by time"></div>
     </div>
-    <div class="deck">
+    <p class="live" id="live" hidden></p>
+    <div class="deck" id="deck">
       <button id="play" type="button" aria-pressed="true">Pause</button>
       <input id="time" type="range" min="-48" max="48" step="0.1" value="-20" aria-label="Minutes before or after they meet">
       <output id="clock"></output>
@@ -35,13 +36,14 @@
   <section class="printer">
     <div class="slot">
       <nav role="tablist" aria-label="Pages">
-        <button role="tab" id="t-pass" aria-controls="paper" aria-selected="true">This pass</button>
-        <button role="tab" id="t-note" aria-controls="paper" aria-selected="false" tabindex="-1">Morning note</button>
+        <button role="tab" id="t-night" aria-controls="paper" aria-selected="true">Tonight</button>
+        <button role="tab" id="t-pass" aria-controls="paper" aria-selected="false" tabindex="-1">One pass</button>
+        <button role="tab" id="t-fleet" aria-controls="paper" aria-selected="false" tabindex="-1">Satellites</button>
         <button role="tab" id="t-log" aria-controls="paper" aria-selected="false" tabindex="-1">Crew log</button>
       </nav>
       <button id="run" type="button" hidden>Start a new night</button>
     </div>
-    <article id="paper" role="tabpanel" aria-labelledby="t-pass" tabindex="0"><p>Waking the crew up.</p></article>
+    <article id="paper" role="tabpanel" aria-labelledby="t-night" tabindex="0"><p>Waking the crew up.</p></article>
     <p class="small">A learning project. Never use it to steer a real satellite. Data from
       <a href="https://celestrak.org/SOCRATES/" target="_blank" rel="noreferrer">CelesTrak</a>.</p>
   </section>

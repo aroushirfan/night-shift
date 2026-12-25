@@ -22,6 +22,7 @@ class Brain:
         self.client = client
         self.model = os.environ.get("LLM_MODEL", LLM_MODEL)
         self.calls = self.tokens = 0
+        self.tired = False       # True once the allowance is gone, so the rest of the night goes by the rules
         self.max_calls, self.max_tokens = max_calls, max_tokens
 
     def ask(self, messages, tools=None, wants_json=False):
@@ -31,6 +32,7 @@ class Brain:
             extra["response_format"] = {"type": "json_object"}
         for attempt in (0, 1):
             if self.calls >= self.max_calls or self.tokens >= self.max_tokens:
+                self.tired = True
                 raise OutOfBudget("the nightly AI limit was reached")
             self.calls += 1
             start = time.time()
@@ -48,6 +50,7 @@ class Brain:
                 self.calls -= 1     # it was refused, not answered
                 wait = float(e.response.headers.get("retry-after", 15))
                 if wait > 65:      # daily limit, no point in waiting
+                    self.tired = True
                     raise OutOfBudget("the AI service's own limit was reached") from e
                 time.sleep(wait + 1)
         used = r.usage.total_tokens if r.usage else 0

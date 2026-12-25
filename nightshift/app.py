@@ -4,12 +4,13 @@ import os
 import threading
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from .config import DEMO, ROOT
+from . import feed, fleet, orbit
+from .config import DEMO, MAX_FLEET, ROOT
 
 PORT = 4330
 OURS = {f"{h}:{PORT}" for h in ("localhost", "127.0.0.1")} | {"testserver"}
@@ -17,6 +18,11 @@ OURS = {f"{h}:{PORT}" for h in ("localhost", "127.0.0.1")} | {"testserver"}
 
 class Choice(BaseModel):
     choice: Literal["wake", "watch", "let go"]
+
+
+class Switch(BaseModel):
+    id: int
+    on: bool
 
 
 def create(store=None, demo=False, run_night=None):
@@ -54,6 +60,39 @@ def create(store=None, demo=False, run_night=None):
         if not store.decide(case_id, body.choice):
             raise HTTPException(404, "No such case.")
         return {"saved": True}
+
+    @app.get("/api/fleet")
+    def satellites():
+        return {"satellites": [{"id": i, "name": a[0], "country": a[1], "about": a[2], "on": on}
+                               for i, (a, on) in fleet.everything().items()], "can_change": not demo, "most": MAX_FLEET}
+
+    @app.get("/api/find")
+    def look_for(q: str = Query(min_length=2, max_length=40)):
+        return {"found": feed.find(q)}
+
+    @app.post("/api/fleet")
+    def change_fleet(body: Switch):
+        if demo:
+            raise HTTPException(409, "This is the saved example, so it cannot be changed.")
+        raw = feed.saved_names().get(body.id)
+        try:
+            fleet.switch(body.id, body.on, feed.split_status(raw)[0] if raw else None)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from None
+        return {"saved": True}
+
+    @app.get("/api/sky")
+    def sky():
+        """Where the fleet is during the next 100 minutes, from orbits we already have."""
+        now, out = orbit.now_utc(), []
+        for i, about in fleet.current().items():
+            saved = feed.saved_orbit(i)
+            try:
+                if saved:
+                    out.append({"id": i, "name": about[0], "track": orbit.track(saved, now, 0, 100)})
+            except ValueError:
+                pass
+        return {"start": now.isoformat(), "sun": orbit.sun_spot(now), "satellites": out}
 
     @app.post("/api/run", status_code=202)
     def start():

@@ -1,7 +1,7 @@
 """An exam for the AI crew. Made-up warnings where the allowed answers are known beforehand.
 
 It marks the AI twice: on its own, and after the Guard's safety rules.
-Run: python evals/exam.py          (24 to 36 AI calls)
+Run: python evals/exam.py          (36 to 48 AI calls)
 """
 import json
 import sys
@@ -35,7 +35,7 @@ CASES = [
 
 def main():
     from nightshift.llm import Brain
-    brain, now, rows = Brain(max_calls=40, max_tokens=60_000), orbit.now_utc(), []
+    brain, now, rows = Brain(max_calls=55, max_tokens=80_000), orbit.now_utc(), []
     for i, (name, other, km, speed, worst, hours, ages, past, allowed) in enumerate(CASES, 1):
         w = dict(sat_id=1, sat="Practice Sat", country="Finland", other_id=i, other=clean_name(other),
                  other_kind="unknown object", tca=now + timedelta(hours=hours), km=km, speed=speed,

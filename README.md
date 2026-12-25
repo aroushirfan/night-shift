@@ -4,7 +4,9 @@ A small AI crew that reads real satellite close-pass warnings overnight and tell
 
 ![The control room, with a dotted Earth, a ring of warnings and the crew's notes](docs/screenshot.png)
 
-On 25 December 2026 the public list had 804 upcoming close passes for just ten small satellites. A small team cannot read that every day. Night Shift picks the ones that matter, checks them again, explains them in plain words, and leaves the decision to a person.
+On the evening of 25 December 2026 the public list had 2,448 upcoming close passes for just 45 satellites. A small team cannot read that every day. Night Shift picks the ones that matter, checks them again, argues about them, and leaves the decision to a person.
+
+It watches 45 real satellites from 24 countries. Most are small ones built by universities, and a few are famous, like Hubble. You can add others on the page.
 
 > A learning project. The public data is rough and the crash chance is a worst case. Never use this to steer a real satellite.
 
@@ -14,20 +16,33 @@ On 25 December 2026 the public list had 804 upcoming close passes for just ten s
 flowchart LR
   W[Watcher<br>code] -->|worth a look| C[Checker<br>code]
   W -->|tiny| G[Guard<br>code]
-  C --> D[Doubter<br>AI]
-  D <-->|looks things up| T[(past nights,<br>data error)]
+  C --> H[Historian<br>code]
+  H --> R[Worrier<br>AI]
+  R --> D[Doubter<br>AI]
+  D <-->|four tools| T[(past nights, data error,<br>2,000 tries, who can steer)]
   D --> B[Boss<br>AI]
   B --> G
-  G --> H((Human))
+  H -->|not read by the AI| G
+  G --> K[Captain<br>AI]
+  K --> P((Human))
 ```
 
 | Who | Job |
 |---|---|
 | Watcher | Picks the warnings that matter |
-| Checker | Works out the distance again from the newest orbits |
-| Doubter | Asks what could be wrong, and can look up earlier nights |
-| Boss | Picks wake, watch or let go, and says why |
+| Checker | Works out the distance again from the newest orbits, and tries 2,000 times where the two could really pass |
+| Historian | Remembers the same pass from earlier nights, and says if it came closer |
+| Worrier | Makes the best honest case for paying attention |
+| Doubter | Answers the Worrier, and uses tools to test the worry |
+| Boss | Hears both, then picks wake, watch or let go |
 | Guard | Enforces the limits. The AI cannot change them |
+| Captain | Sees the whole night at once and picks the three to look at first |
+
+The AI crew argues about the six passes with the most points. The rules decide the rest alone, so a night needs about 25 AI calls however many satellites there are.
+
+## How the top three are chosen
+
+Every pass gets 0 to 100 points from plain code. It counts how big the chance is, how soon it happens, whether our own maths agrees, whether the other object can steer, and whether the pass came closer since last time. The Captain may only choose among passes that are equally urgent, and the one with the most points always stays in.
 
 ## Safety rules
 
@@ -35,13 +50,15 @@ flowchart LR
 - One exception. If newer orbits put the two objects far apart, it drops to "keep watching". It can never drop to "let it go".
 - Every number the AI writes must already be in the facts, or its text is thrown away.
 - Text that tells someone to move a satellite is thrown away.
-- The AI has two tools and both only read.
+- The AI has four tools and all of them only read.
 - There is a nightly limit on AI calls. If the AI is down, the rules still give an answer.
 - The app listens only on this computer and refuses requests from other websites.
 
 The limits are based on [NASA CARA's risk levels](https://www.nasa.gov/cara/). NASA uses precise data. This project only has the public worst case, so it is more careful and wakes the human more often.
 
 ## Results
+
+> These numbers are from the first version of the crew, without the Worrier, Historian and Captain. The exam has to be run again for the new crew.
 
 **AI exam.** Twelve made-up warnings where the allowed answers are known beforehand.
 
@@ -67,6 +84,7 @@ py -m venv .venv
 
 - **Saved example:** double-click `start-example.cmd`. No key, database or internet needed.
 - **Real nights:** copy `.env.example` to `.env`, add a free [Groq](https://console.groq.com) key, then double-click `start.cmd`.
+- **A night without AI:** `.venv\Scripts\python -m nightshift.night --no-ai`. The rules decide alone.
 - **Tests:** `.venv\Scripts\python -m pytest`
 - **AI exam:** `.venv\Scripts\python evals/exam.py`
 

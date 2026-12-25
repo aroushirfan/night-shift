@@ -73,6 +73,15 @@ class Store:
                    AND n.finished IS NOT NULL ORDER BY c.id DESC LIMIT %s""",
                 (sat_id, other_id, limit)).fetchall()
 
+    def same_pass(self, sat_id, other_id, tca, limit=6):
+        """What earlier nights said about this very pass, newest first. The time may move a little."""
+        with self.db() as c:
+            return c.execute(
+                """SELECT c.body->>'km' AS km, c.body->>'worst' AS worst, n.finished FROM cases c
+                   JOIN nights n ON n.id = c.night_id WHERE c.sat_id = %s AND c.other_id = %s AND n.finished IS NOT NULL
+                   AND abs(extract(epoch FROM (c.body->>'tca')::timestamptz - %s)) < 1800
+                   ORDER BY c.id DESC LIMIT %s""", (sat_id, other_id, tca, limit)).fetchall()
+
     def decide(self, case_id, choice):
         with self.db() as c:
             return c.execute("UPDATE cases SET human = %s, human_at = now() WHERE id = %s",

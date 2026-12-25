@@ -6,7 +6,7 @@ import numpy as np
 from sgp4 import omm
 from sgp4.api import Satrec, jday
 
-from .config import BODY_RADIUS_KM, ERROR_AT_START_KM, ERROR_PER_DAY_KM
+from .config import BODY_RADIUS_KM, ERROR_AT_START_KM, ERROR_PER_DAY_KM, TRIES
 
 
 def satrec(orbit):
@@ -58,6 +58,19 @@ def rough_chance(km, ages):
     """
     var = sum(error_km(a) ** 2 for a in ages)
     return min(1.0, BODY_RADIUS_KM ** 2 / (2 * var) * math.exp(-km ** 2 / (2 * var)))
+
+
+def tries(km, ages, seed=0, times=TRIES, dots=220):
+    """Tries many times where the two could really pass, if both orbits are as wrong as error_km says.
+
+    Works in the flat picture you get when you look along the direction they fly past each other.
+    """
+    dice = np.random.default_rng(seed)
+    spread = math.sqrt(sum(error_km(a) ** 2 for a in ages))
+    spots = dice.normal(0, spread, (times, 2)) + [km, 0]
+    far = np.linalg.norm(spots, axis=1)
+    return {"times": times, "near": int((far < 1).sum()), "usual": round(float(np.median(far)), 1),
+            "dots": [[round(float(x), 2), round(float(y), 2)] for x, y in spots[:dots]]}
 
 
 def _gmst(t):
