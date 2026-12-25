@@ -21,7 +21,7 @@ h1{font:900 46px/1 Doto,monospace;letter-spacing:-.02em}
 .bead{position:absolute;display:flex;align-items:center;gap:7px;height:32px;padding:0 6px;transform:translateY(-50%);white-space:nowrap;border-radius:16px}
 .bead.left{flex-direction:row-reverse}
 .bead span{font-size:14px}
-.bead[aria-pressed=true]{background:var(--paper)}
+.bead[aria-pressed=true]{background:var(--paper)}.bead.past{opacity:.5}.bead.past[aria-pressed=true]{opacity:1}
 .shape{display:inline-block;width:18px;height:18px;border:2px solid var(--ink);flex:none}
 .shape.wake{background:var(--coral);transform:rotate(45deg) scale(.88);border-radius:3px}
 .shape.watch{background:var(--butter);border-radius:50%}

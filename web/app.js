@@ -12,6 +12,15 @@ let night, now = 0, tab = "pass", minute = -20, playing = !matchMedia("(prefers-
 
 function km(v) { return v < 10 ? v.toFixed(2) : Math.round(v).toLocaleString("en"); }
 
+// The night is a saved moment, so the time left is worked out again on every look.
+const left = (c) => night.saved_example ? c.hours : (new Date(c.tca) - Date.now()) / 36e5;
+const past = (c) => left(c) < 0;
+function when(c) {
+  if (night.saved_example) return `in ${plural(c.hours, "hour")}`;
+  const h = left(c), n = Math.max(1, Math.round(Math.abs(h)));
+  return h < 0 ? `already passed, about ${plural(n, "hour")} ago` : `in about ${plural(n, "hour")}`;
+}
+
 // A small ruler. Each step to the right is ten times further apart.
 function ruler(c) {
   const x = (v) => 14 + (Math.log10(Math.min(200, Math.max(.01, v))) + 2) / 4.3 * 300, a = x(c.km), ticks = [.01, .1, 1, 10, 100];
@@ -27,7 +36,8 @@ function ruler(c) {
 function passPage(c) {
   const talk = c.steps.map((s) => `<li>${FACES[s.who] || FACES.Lookup}<div><b>${s.who === "Lookup" ? "Looked up" : safe(s.who)}</b><p>${safe(s.what)}</p></div></li>`).join("");
   return `<h2>${safe(c.sat)} meets ${safe(c.other)}</h2>
-    <p>${safe(c.country)}’s satellite and a ${safe(c.other_kind)}.</p>
+    <p>${safe(c.country)}’s satellite and ${/^[aeiou]/.test(c.other_kind) ? "an" : "a"} ${safe(c.other_kind)}.</p>
+    <p><b>${new Date(c.tca).toLocaleString("en-GB", { weekday: "long", hour: "2-digit", minute: "2-digit" })}, ${when(c)}</b></p>
     <p class="big">${km(c.km)}<small>km apart</small></p>
     ${c.steps.some((x) => x.who === "Checker" && x.what.includes("out of date")) ? `<p><b>Newer data says ${km(c.own.km)} km, so this warning is probably out of date.</b></p>` : ""}
     <p>They pass at ${c.speed.toFixed(1)} km per second. Worst case, the chance of a crash is <b>${safe(c.chance_text)}</b>.</p>
@@ -66,10 +76,15 @@ function layout() {
   globe.resize();
   const R = globe.R * 1.27, { cx, cy } = globe, start = new Date(night.summary.started_at), names = innerWidth > 1020;
   const at = (hours, r = R) => { const a = hours / 168 * 2 * Math.PI + 0.85; return [cx + r * Math.sin(a), cy - r * Math.cos(a)]; };
+  const since = night.saved_example ? 0 : (Date.now() - start) / 36e5;
   let svg = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#37305a" stroke-width="1.500" stroke-dasharray="1 6" stroke-linecap="round"/>`;
   for (let d = 0; d < 7; d++) {
     const [x, y] = at(d * 24, R - 21), [a, b] = at(d * 24, R - 5), [e, f] = at(d * 24, R + 5);
-    svg += `<path d="M${a} ${b}L${e} ${f}" stroke="#37305a" stroke-width="2"/><text x="${x}" y="${y + 4}" text-anchor="middle">${d ? new Date(+start + d * 864e5).toLocaleDateString("en", { weekday: "short" }) : "now"}</text>`;
+    svg += `<path d="M${a} ${b}L${e} ${f}" stroke="#37305a" stroke-width="2"/><text x="${x}" y="${y + 4}" text-anchor="middle">${d || since > 2 ? new Date(+start + d * 864e5).toLocaleDateString("en", { weekday: "short" }) : "now"}</text>`;
+  }
+  if (since > 2 && since < 168) {
+    const [x, y] = at(since, R - 46), [a, b] = at(since, R - 26), [e, f] = at(since, R + 7);
+    svg += `<path d="M${a} ${b}L${e} ${f}" stroke="#fff8ea" stroke-width="4" stroke-linecap="round"/><text x="${x}" y="${y + 4}" text-anchor="middle" style="fill:#fff8ea;font-weight:700">now</text>`;
   }
   $("ring").innerHTML = svg;
   const order = night.cases.map((c, i) => ({ i, h: Math.min(166, (new Date(c.tca) - start) / 36e5) })).sort((a, b) => a.h - b.h);
@@ -77,9 +92,9 @@ function layout() {
   for (let k = 1; k < order.length; k++) order[k].h = Math.max(order[k].h, order[k - 1].h + space);
   for (let k = order.length - 1, max = 166; k >= 0; k--, max -= space) order[k].h = Math.min(order[k].h, max);
   $("beads").innerHTML = order.map(({ i, h }) => {
-    const c = night.cases[i], [x, y] = at(h), left = x < cx;
-    return `<button type="button" class="bead ${left ? "left" : ""}" data-i="${i}" aria-pressed="${i === now}" aria-label="${safe(c.sat)} and ${safe(c.other)}, in ${c.hours} hours. ${WORDS[c.answer]}."
-      style="top:${y}px;${left && names ? `right:${globe.canvasW() - x - 15}px` : `left:${x - 15}px`}"><i class="shape ${slug(c.answer)}"></i><span>${safe(c.sat)}</span></button>`;
+    const c = night.cases[i], [x, y] = at(h), west = x < cx;
+    return `<button type="button" class="bead ${west ? "left" : ""} ${past(c) ? "past" : ""}" data-i="${i}" aria-pressed="${i === now}" aria-label="${safe(c.sat)} and ${safe(c.other)}, ${when(c)}. ${WORDS[c.answer]}."
+      style="top:${y}px;${west && names ? `right:${globe.canvasW() - x - 15}px` : `left:${x - 15}px`}"><i class="shape ${slug(c.answer)}"></i><span>${safe(c.sat)}</span></button>`;
   }).join("");
 }
 globe.canvasW = () => $("globe").clientWidth;
@@ -110,8 +125,10 @@ async function load() {
   night = got;
   $("run").hidden = !night.can_run;
   const day = new Date(night.summary.started_at).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
-  $("when").textContent = `${night.saved_example ? "Saved example from " : ""}${day}. ${night.summary.total.toLocaleString("en")} close passes in the next seven days.`;
-  layout(); choose(0, true);
+  const gone = night.cases.filter(past).length, time = new Date(night.summary.started_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  $("when").textContent = `${night.saved_example ? "Saved example from " : ""}${day}${night.saved_example ? "" : ` at ${time}`}. ${night.summary.total.toLocaleString("en")} close passes were listed for the next seven days.`
+    + (gone ? ` ${gone} of these ${night.cases.length} already happened, so a new night is a good idea.` : "");
+  layout(); choose(Math.max(0, night.cases.findIndex((c) => !past(c))), true);
 }
 async function follow() {
   const b = $("run"); b.disabled = true;
