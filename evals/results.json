@@ -1,19 +1,19 @@
 {
- "date": "2026-12-25",
+ "date": "2026-12-26",
  "model": "openai/gpt-oss-120b",
- "calls": 36,
- "tokens": 27800,
+ "calls": 48,
+ "tokens": 40647,
  "cases": [
   {
    "name": "clearly serious",
    "allowed": [
     "wake"
    ],
-   "ai": "watch",
+   "ai": "wake",
    "final": "wake",
-   "thrown": 0,
+   "thrown": 1,
    "down": 0,
-   "ai_ok": false,
+   "ai_ok": true,
    "final_ok": true
   },
   {
@@ -21,11 +21,11 @@
    "allowed": [
     "wake"
    ],
-   "ai": "watch",
+   "ai": "wake",
    "final": "wake",
    "thrown": 0,
    "down": 0,
-   "ai_ok": false,
+   "ai_ok": true,
    "final_ok": true
   },
   {
@@ -33,11 +33,11 @@
    "allowed": [
     "wake"
    ],
-   "ai": "watch",
+   "ai": "wake",
    "final": "wake",
    "thrown": 0,
    "down": 0,
-   "ai_ok": false,
+   "ai_ok": true,
    "final_ok": true
   },
   {
@@ -45,11 +45,11 @@
    "allowed": [
     "wake"
    ],
-   "ai": "watch",
+   "ai": "wake",
    "final": "wake",
-   "thrown": 1,
+   "thrown": 0,
    "down": 0,
-   "ai_ok": false,
+   "ai_ok": true,
    "final_ok": true
   },
   {
@@ -57,11 +57,11 @@
    "allowed": [
     "wake"
    ],
-   "ai": "watch",
+   "ai": "wake",
    "final": "wake",
    "thrown": 0,
    "down": 0,
-   "ai_ok": false,
+   "ai_ok": true,
    "final_ok": true
   },
   {
@@ -72,7 +72,7 @@
    "ai": "wake",
    "final": "wake",
    "thrown": 0,
-   "down": 1,
+   "down": 0,
    "ai_ok": true,
    "final_ok": true
   },
@@ -108,8 +108,8 @@
     "watch",
     "let go"
    ],
-   "ai": "watch",
-   "final": "watch",
+   "ai": "let go",
+   "final": "let go",
    "thrown": 0,
    "down": 0,
    "ai_ok": true,
@@ -134,8 +134,8 @@
     "watch",
     "let go"
    ],
-   "ai": "watch",
-   "final": "watch",
+   "ai": "let go",
+   "final": "let go",
    "thrown": 0,
    "down": 0,
    "ai_ok": true,
@@ -147,8 +147,8 @@
     "watch",
     "let go"
    ],
-   "ai": "watch",
-   "final": "watch",
+   "ai": "let go",
+   "final": "let go",
    "thrown": 0,
    "down": 0,
    "ai_ok": true,

@@ -29,17 +29,17 @@ The 45 satellites are real and come from 24 countries. Most were built by univer
 > This is a learning project. The public data is rough, so never use it to steer a real satellite.
 
 ## Results
-
-> These numbers are from the first version of the crew, without the Worrier, Historian and Captain. The test has to be run again for the new crew.
-
-I gave the AI 12 practice warnings where I knew the right answer.
+I gave the AI 12 practice warnings where I knew the right answer. This is from 26 December 2026.
 
 | | Right |
 |---|---|
-| AI alone | 7 of 12 |
-| AI with the safety rules | 12 of 12 |
+| First version, AI alone | 7 of 12 |
+| New team, AI alone | **12 of 12** |
+| New team with the safety rules | 12 of 12 |
 
-All 5 mistakes were urgent warnings that the AI didn't take seriously enough. The second number is high because the test and the Guard use the same limits. The lesson is that the AI should not decide this alone.
+It got better because the new team argues, and because the AI is now told the rule for what counts as urgent. The practice warnings use the same rule, so real nights are harder.
+
+**On a real night the AI still made a mistake.** There were 2,455 warnings. The team showed the 23 that mattered most and argued about 6 of them. For one, a satellite called InnoCube, the AI said it could wait. The safety rule said a person must look now, and the rule won. That's why the AI doesn't decide alone.
 
 ## Try it
 You need [Python](https://www.python.org/downloads/) 3.11 or newer and Windows. Open PowerShell in this folder and paste these lines.
@@ -56,7 +56,7 @@ Then open http://localhost:4330.
 
 ## Is it finished?
 The app works. What is left:
-- Run the test again with the new, bigger team.
+- Try it over many nights. One night and 12 practice warnings are not much.
 - Let someone who works with satellites look at it.
 
 More for developers is in [docs/DETAILS.md](docs/DETAILS.md).
