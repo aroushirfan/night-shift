@@ -3,7 +3,7 @@ const RAD = Math.PI / 180;
 const css = { sea: "#8d9bd8", seaEdge: "#7482c4", day: "#fff3d6", night: "#b9b4e2", mine: "#ffe27a", theirs: "#ff9d8e", ink: "#37305a" };
 
 async function landDots() {
-  const geo = await (await fetch("assets/land.geojson")).json();
+  const geo = await (await fetch(new URL("assets/land.geojson", import.meta.url))).json();
   const W = 720, H = 360, c = new OffscreenCanvas(W, H), g = c.getContext("2d", { willReadFrequently: true });
   for (const f of geo.features) {
     const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;

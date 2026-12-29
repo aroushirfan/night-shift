@@ -72,3 +72,4 @@ def test_saved_example_needs_no_database(tmp_path, monkeypatch):
 
 def test_private_files_are_not_served(client):
     assert client.get("/../.env").status_code == 404 and client.get("/.env").status_code == 404
+    assert client.get("/web/../.env").status_code == 404 and client.get("/data/demo_night.json").status_code == 404

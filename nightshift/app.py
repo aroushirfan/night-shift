@@ -120,9 +120,9 @@ def create(store=None, demo=False, run_night=None):
 
     @app.get("/")
     def home():
-        return FileResponse(ROOT / "web" / "index.html")
+        return FileResponse(ROOT / "index.html")
 
-    app.mount("/", StaticFiles(directory=ROOT / "web"))
+    app.mount("/web", StaticFiles(directory=ROOT / "web"))
     return app
 
 

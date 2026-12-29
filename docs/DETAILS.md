@@ -58,6 +58,10 @@ Every pass gets 0 to 100 points from plain code. It counts how big the chance is
 
 The limits are based on [NASA CARA's risk levels](https://www.nasa.gov/cara/). NASA uses precise data. This project only has the public worst case, so it is more careful and wakes the human more often.
 
+## The public page
+
+GitHub Pages only serves plain files, so the page there shows the saved night and cannot start a new one. `web/api.js` reads `data/demo_night.json`, `data/saved_sky.json` and `data/saved_fleet.json` instead of asking the program. After saving a new example night, run `python -m nightshift.saved` to make the last two again. A test checks that they belong to the same night.
+
 ## Run it
 
 Needs Python 3.11 or newer.

@@ -5,9 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Night Shift</title>
 <meta name="description" content="A small AI crew that watches for satellites passing too close to each other.">
-<link rel="icon" href="assets/icon.svg">
-<link rel="preload" href="assets/onest.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<meta property="og:title" content="Night Shift">
+<meta property="og:description" content="A small AI crew that watches for satellites passing too close to each other.">
+<meta property="og:image" content="https://aroushirfan.github.io/night-shift/docs/screenshot.png">
+<meta property="og:url" content="https://aroushirfan.github.io/night-shift/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="web/assets/icon.svg">
+<link rel="preload" href="web/assets/onest.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="web/style.css">
 </head>
 <body>
 <main>
@@ -15,6 +21,7 @@
     <header>
       <h1>Night Shift</h1>
       <p id="when"></p>
+      <button id="help" type="button">New here? How to read this</button>
     </header>
     <div class="space" id="space">
       <canvas id="globe" role="img" aria-label="Globe showing where the two objects meet. Drag to turn it."></canvas>
@@ -37,9 +44,10 @@
     <div class="slot">
       <nav role="tablist" aria-label="Pages">
         <button role="tab" id="t-night" aria-controls="paper" aria-selected="true">Tonight</button>
-        <button role="tab" id="t-pass" aria-controls="paper" aria-selected="false" tabindex="-1">One pass</button>
+        <button role="tab" id="t-pass" aria-controls="paper" aria-selected="false" tabindex="-1">Close-up</button>
         <button role="tab" id="t-fleet" aria-controls="paper" aria-selected="false" tabindex="-1">Satellites</button>
         <button role="tab" id="t-log" aria-controls="paper" aria-selected="false" tabindex="-1">Crew log</button>
+        <button role="tab" id="t-guide" aria-controls="paper" aria-selected="false" tabindex="-1">Guide</button>
       </nav>
       <button id="run" type="button" hidden>Start a new night</button>
     </div>
@@ -49,6 +57,6 @@
   </section>
 </main>
 <div id="say" role="status"></div>
-<script type="module" src="app.js"></script>
+<script type="module" src="web/app.js"></script>
 </body>
 </html>

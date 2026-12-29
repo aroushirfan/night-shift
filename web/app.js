@@ -1,5 +1,8 @@
 import { makeGlobe } from "./globe.js";
 import { FACES } from "./crew.js";
+import { shiftNote } from "./note.js";
+import { guidePage } from "./guide.js";
+import { api, ONLINE } from "./api.js";
 
 const $ = (id) => document.getElementById(id);
 const WORDS = { wake: "Wake the human", watch: "Keep watching", "let go": "Let it go" };
@@ -16,7 +19,7 @@ function km(v) { return v < 10 ? v.toFixed(2) : Math.round(v).toLocaleString("en
 const left = (c) => night.saved_example ? c.hours : (new Date(c.tca) - Date.now()) / 36e5;
 const past = (c) => left(c) < 0;
 function when(c) {
-  if (night.saved_example) return `in ${plural(c.hours, "hour")}`;
+  if (night.saved_example) return `${plural(c.hours, "hour")} later`;
   const h = left(c), n = Math.max(1, Math.round(Math.abs(h)));
   return h < 0 ? `already passed, about ${plural(n, "hour")} ago` : `in about ${plural(n, "hour")}`;
 }
@@ -26,11 +29,11 @@ function ruler(c) {
   const x = (v) => 14 + (Math.log10(Math.min(200, Math.max(.01, v))) + 2) / 4.3 * 300, a = x(c.km), ticks = [.01, .1, 1, 10, 100];
   const own = c.own ? x(c.own.km) : null;
   const near = (p) => p > 220 ? "end" : "start", dx = (p) => p > 220 ? -9 : 9;
-  return `<svg class="gap" viewBox="0 0 328 74" role="img" aria-label="List says ${km(c.km)} km${c.own ? `, our maths says ${km(c.own.km)} km` : ""}">
+  return `<p class="hint">How far apart? Every step to the right is ten times further.</p><svg class="gap" viewBox="0 0 328 74" role="img" aria-label="List says ${km(c.km)} km${c.own ? `, our maths says ${km(c.own.km)} km` : ""}">
     <path d="M14 40H314" stroke="#37305a" stroke-width="2"/>
     ${ticks.map((t) => `<path d="M${x(t)} 36v8" stroke="#37305a" stroke-width="2"/><text x="${x(t)}" y="${own === null ? 60 : 72}" text-anchor="${t === .01 ? "start" : "middle"}">${t}${t === 100 ? " km" : ""}</text>`).join("")}
-    <circle cx="${a}" cy="40" r="6" fill="#ff9d8e" stroke="#37305a" stroke-width="2"/><text x="${a + dx(a)}" y="22" text-anchor="${near(a)}">list</text>
-    ${own === null ? "" : `<rect x="${own - 5}" y="35" width="10" height="10" fill="#f6d77b" stroke="#37305a" stroke-width="2"/><text x="${own + dx(own)}" y="57" text-anchor="${near(own)}">ours</text>`}</svg>`;
+    <circle cx="${a}" cy="40" r="6" fill="#ff9d8e" stroke="#37305a" stroke-width="2"/><text x="${a + dx(a)}" y="22" text-anchor="${near(a)}">public list</text>
+    ${own === null ? "" : `<rect x="${own - 5}" y="35" width="10" height="10" fill="#f6d77b" stroke="#37305a" stroke-width="2"/><text x="${own + dx(own)}" y="57" text-anchor="${near(own)}">our maths</text>`}</svg>`;
 }
 
 // Every dot is one try. It shows where the other one could really pass, seen from our satellite in the middle.
@@ -43,7 +46,7 @@ function cloud(c) {
     <svg class="cloud" viewBox="0 0 328 200" role="img" aria-label="${t.near} of ${t.times} tries came within 1 km">${dots}
       <circle cx="164" cy="100" r="${Math.max(9, k)}" fill="none" stroke="#37305a" stroke-width="2" stroke-dasharray="3 4"/>
       <g stroke="#37305a" stroke-width="1.500"><path d="M152 97h6v6h-6zM170 97h6v6h-6z" fill="#f6d77b"/><rect x="158" y="94" width="12" height="12" rx="3" fill="#fff8ea"/></g></svg>
-    <p>Orbits are never exact, so the Checker tried ${t.times.toLocaleString("en")} times. In <b>${t.near.toLocaleString("en")}</b> of them the two came within 1 km, the dashed ring. The usual distance was ${t.usual} km.</p>`;
+    <p>Nobody knows the exact paths, so the Checker tested ${t.times.toLocaleString("en")} possible ones. Every dot is one of them, and our satellite is in the middle. In <b>${t.near.toLocaleString("en")}</b> of them the two came within 1 km, inside the dashed ring. The usual distance was ${t.usual} km.</p>`;
 }
 
 function argument(c) {
@@ -54,10 +57,18 @@ function argument(c) {
     ${c.side ? `<p class="hint">The Boss agreed more with the ${c.side === "worrier" ? "Worrier" : "Doubter"}.</p>` : ""}`;
 }
 
+// The crew's notes are saved as they were. A few of them are too technical, so the page says them in plain words.
+const CHECKS = { "past nights": "what happened on earlier nights", "how wrong could it be": "how wrong the data could be", "try many times": "many possible paths", "who can steer": "who can steer away" };
+function plain(text) {
+  const look = /^Looking up (.+)\.$/.exec(text);
+  if (look) return `Wait, let me check ${look[1].split(", ").map((x) => CHECKS[x] || x).join(" and ")}.`;
+  return String(text ?? "").replace(/^(Note|Reason) thrown away because it used a number that is not in the facts.*$/, "The code deleted this $1, because the AI used a number that was not in the facts.").replace("deleted this Note", "deleted this note").replace("deleted this Reason", "deleted this reason");
+}
+
 const MOVED = { closer: "It is closer than last time", further: "It is further away than last time", same: "Same as last time" };
 
 function passPage(c) {
-  const talk = c.steps.filter((s) => !(s.ok && ["Worrier", "Boss"].includes(s.who)) && !(s.ok && s.what === c.doubt)).map((s) => `<li>${FACES[s.who] || FACES.Lookup}<div><b>${s.who === "Lookup" ? "Looked up" : safe(s.who)}</b><p>${safe(s.what)}</p></div></li>`).join("");
+  const talk = c.steps.filter((s) => !(s.ok && ["Worrier", "Boss"].includes(s.who)) && !(s.ok && s.what === c.doubt)).map((s) => `<li>${FACES[s.who] || FACES.Lookup}<div><b>${s.who === "Lookup" ? "The code answers" : safe(s.who)}</b><p>${safe(plain(s.what))}</p></div></li>`).join("");
   return `<h2>${safe(c.sat)} meets ${safe(c.other)}</h2>
     <p>${safe(c.country)}’s satellite and ${/^[aeiou]/.test(c.other_kind) ? "an" : "a"} ${safe(c.other_kind)}.</p>
     <p><b>${new Date(c.tca).toLocaleString("en-GB", { weekday: "long", hour: "2-digit", minute: "2-digit" })}, ${when(c)}</b></p>
@@ -73,7 +84,7 @@ function passPage(c) {
     <p class="hint" id="hint">${c.human ? "Saved. The crew will remember this next time." : "You always have the last word."}</p>
     ${argument(c)}
     ${cloud(c)}
-    <h3>Who did what</h3><ol class="talk">${talk}</ol>`;
+    <h3>Every step, one by one</h3><ol class="talk">${talk}</ol>`;
 }
 const same = (c, key) => c.sat_id === key[0] && c.other_id === key[1];
 function nightPage() {
@@ -88,7 +99,8 @@ function nightPage() {
   return `<div class="captain">${FACES.Captain}<h2>${safe(cap?.headline || (top.length ? "Look at these three first" : "A quiet night"))}</h2></div>
     ${cap?.note ? `<p>${safe(cap.note)}</p>` : ""}
     <ol class="top">${top.map(ticket).join("")}</ol>
-    ${rest.length ? `<h3>The others we kept</h3><ul class="rest">${rest.map(({ c, i }) => `<li><button type="button" class="${past(c) ? "gone" : ""}" data-open="${i}"><i class="shape ${slug(c.answer)}"></i><span>${safe(c.sat)} and ${safe(c.other)}</span><small>${km(c.km)} km</small></button></li>`).join("")}</ul>` : ""}
+    ${rest.length ? `<h3>The other ${rest.length} that matter</h3><ul class="rest">${rest.map(({ c, i }) => `<li><button type="button" class="${past(c) ? "gone" : ""}" data-open="${i}"><i class="shape ${slug(c.answer)}"></i><span>${safe(c.sat)} and ${safe(c.other)}</span><small>${km(c.km)} km</small></button></li>`).join("")}</ul>` : ""}
+    <button type="button" class="copy" data-copy>Copy the note for the next person</button>
     <h3>About this night</h3>${sum.note.map((l) => `<p class="line">${safe(l)}</p>`).join("")}`;
 }
 
@@ -110,7 +122,7 @@ function logPage() {
   const rows = [["Messages to the AI", sum.calls], ["Words in and out (tokens)", sum.tokens.toLocaleString("en")],
     ["Time spent thinking", `${Math.round(s.reduce((a, x) => a + x.ms, 0) / 1000)} s`],
     ["AI steps that failed or were thrown away", s.filter((x) => !x.ok).length], ["Answers changed by the Guard", night.cases.filter((c) => c.changed).length],
-    ["Passes the crew argued about", night.cases.filter((c) => c.deep ?? true).length], ["Passes the rules decided alone", night.cases.filter((c) => c.deep === false).length],
+    ["Warnings the crew argued about", night.cases.filter((c) => c.deep ?? true).length], ["Warnings the rules decided alone", night.cases.filter((c) => c.deep === false).length],
     ["Lines in the list we could not read", sum.bad_lines], ["AI model", safe(sum.model)]];
   return `<h2>What the crew did</h2><p>Every step is saved, so you can see when the AI slips.</p>
     <table>${rows.map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join("")}</table>
@@ -119,8 +131,8 @@ function logPage() {
 function print(feed = true) {
   const p = $("paper");
   p.innerHTML = tab === "pass" ? (night.cases.length ? passPage(night.cases[now]) : "<h2>A quiet night</h2><p>No close passes for our satellites.</p>")
-    : { night: nightPage, fleet: fleetPage, log: logPage }[tab]();
-  globe.showLive = !!globe.live && (tab === "night" || tab === "fleet");
+    : { night: nightPage, fleet: fleetPage, log: logPage, guide: guidePage }[tab]();
+  globe.showLive = !!globe.live && (tab === "night" || tab === "fleet" || tab === "guide");
   $("deck").hidden = globe.showLive; $("live").hidden = !globe.showLive;
   for (const b of document.querySelectorAll(".bead")) b.ariaPressed = String(!globe.showLive && +b.dataset.i === now);
   p.setAttribute("aria-labelledby", `t-${tab}`);
@@ -183,7 +195,7 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 async function load() {
-  const r = await fetch("/api/night");
+  const r = await api("/api/night");
   const got = await r.json();
   if (!r.ok) { $("paper").innerHTML = `<h2>Nothing here yet</h2><p>${safe(got.detail)}</p>`; $("run").hidden = false; return; }
   night = got;
@@ -199,20 +211,20 @@ async function load() {
 }
 async function loadSky() {
   try {
-    const sky = await (await fetch("/api/sky")).json();
+    const sky = await (await api("/api/sky")).json();
     globe.live = sky.satellites.length ? { ...sky, start: +new Date(sky.start) } : null;
     const n = sky.satellites.length;
-    $("live").textContent = `Right now, live. ${plural(n, "satellite")} on their way, half of them behind the Earth. The red ones have a serious warning.`;
+    $("live").textContent = `${ONLINE ? "Saved from that night." : "Right now, live."} ${plural(n, "satellite")} on their way, half of them behind the Earth. The red ones have a serious warning.`;
   } catch { globe.live = null; }
 }
-async function loadFleet() { try { fleet = await (await fetch("/api/fleet")).json(); } catch { fleet = null; } }
+async function loadFleet() { try { fleet = await (await api("/api/fleet")).json(); } catch { fleet = null; } }
 setInterval(async () => { if (night) { await loadSky(); layout(); } }, 45 * 6e4);
 globe.onpick = (id) => { globe.lookAt(id); tab = "fleet"; print(false); document.querySelector(".fleet .on")?.scrollIntoView({ block: "center" }); };
 
 async function follow() {
   const b = $("run"); b.disabled = true;
   for (;;) {
-    const j = await (await fetch("/api/run")).json();
+    const j = await (await api("/api/run")).json();
     b.textContent = j.busy ? `Working on ${j.line}` : "Start a new night";
     if (!j.busy) { b.disabled = false; if (j.error) { $("say").textContent = j.error; b.textContent = j.error; } else await load(); return; }
     await new Promise((r) => setTimeout(r, 1500));
@@ -223,13 +235,13 @@ $("beads").addEventListener("click", (e) => { const b = e.target.closest("button
 document.querySelector("nav").addEventListener("click", (e) => { if (night && e.target.id) { tab = e.target.id.slice(2); print(); } });
 document.querySelector("nav").addEventListener("keydown", (e) => {
   const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step || !night) return;
-  const all = ["night", "pass", "fleet", "log"]; tab = all[(all.indexOf(tab) + step + 4) % 4]; print(); $(`t-${tab}`).focus();
+  const all = ["night", "pass", "fleet", "log", "guide"]; tab = all[(all.indexOf(tab) + step + all.length) % all.length]; print(); $(`t-${tab}`).focus();
 });
 $("paper").addEventListener("input", async (e) => {
   if (e.target.id !== "q") return;
   const q = e.target.value.trim(), box = $("found");
   if (q.length < 2) { box.innerHTML = ""; return; }
-  const got = await (await fetch(`/api/find?q=${encodeURIComponent(q)}`)).json();
+  const got = await (await api(`/api/find?q=${encodeURIComponent(q)}`)).json();
   if ($("q")?.value.trim() !== q) return;
   const have = new Set(fleet.satellites.filter((s) => s.on).map((s) => s.id));
   box.innerHTML = got.found.length ? got.found.map((f) => `<button type="button" data-flip="${f.id}" data-on="1" ${have.has(f.id) ? "disabled" : ""}>${safe(f.name)}<small>${have.has(f.id) ? "already watched" : "Watch"}</small></button>`).join("") : "<p>Nothing with that name in today's list.</p>";
@@ -241,15 +253,20 @@ $("paper").addEventListener("click", async (e) => {
   if (sat) { globe.lookAt(+sat.dataset.sat); for (const li of document.querySelectorAll(".fleet li")) li.classList.toggle("on", li.contains(sat)); return; }
   if (flip) {
     const id = +flip.dataset.flip, on = !!flip.dataset.on || !fleet.satellites.find((s) => s.id === id)?.on;
-    const r = await fetch("/api/fleet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, on }) });
+    const r = await api("/api/fleet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, on }) });
     const text = r.ok ? (on ? "Added. The crew will watch it from the next night." : "Removed. You can add it again any time.") : (await r.json()).detail;
     const at = $("paper").scrollTop; await Promise.all([loadFleet(), loadSky()]); print(false); $("paper").scrollTop = at;
     $("fleet-says").textContent = text; $("say").textContent = text; return;
   }
+  const copy = e.target.closest("[data-copy]");
+  if (copy) {
+    try { await navigator.clipboard.writeText(shiftNote(night)); copy.textContent = "Copied. Paste it in an email or a chat"; } catch { copy.textContent = "Copying did not work in this browser"; }
+    $("say").textContent = copy.textContent; return;
+  }
   const choice = e.target.dataset?.choice; if (!choice) return;
   const c = night.cases[now];
   try {
-    const r = await fetch(`/api/cases/${c.id}/decision`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ choice }) });
+    const r = await api(`/api/cases/${c.id}/decision`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ choice }) });
     if (!r.ok) throw 0;
     c.human = choice; print(false);
     if (!(await r.json()).saved) $("hint").textContent = "This is a saved example, so your answer is not stored.";
@@ -257,11 +274,14 @@ $("paper").addEventListener("click", async (e) => {
   } catch { $("hint").textContent = "That did not save. Please try again."; }
   $("say").textContent = $("hint").textContent;
 });
+$("help").addEventListener("click", () => { if (night) go("guide"); });
+$("paper").addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (b) go(b.dataset.go); });
+function go(page) { tab = page; print(); $(`t-${page}`).focus({ preventScroll: true }); if (innerWidth <= 820) document.querySelector(".printer").scrollIntoView({ block: "start" }); }
 $("play").addEventListener("click", () => { playing = !playing; showPlay(); });
 $("time").addEventListener("input", (e) => { playing = false; minute = +e.target.value; showPlay(); });
 function showPlay() { $("play").textContent = playing ? "Pause" : "Play"; $("play").ariaPressed = String(playing); }
-$("run").addEventListener("click", async () => { const r = await fetch("/api/run", { method: "POST" }); if (r.ok || r.status === 409) follow(); });
+$("run").addEventListener("click", async () => { const r = await api("/api/run", { method: "POST" }); if (r.ok || r.status === 409) follow(); });
 addEventListener("resize", () => night && layout());
 
 showPlay(); globe.resize(); requestAnimationFrame(frame);
-load().catch(() => { $("paper").innerHTML = "<h2>The crew is not answering</h2><p>Check that the app is still running, then reload.</p>"; });
+load().catch(() => { $("paper").innerHTML = "<h2>The crew is not answering</h2><p>" + (ONLINE ? "Reload the page." : "Check that the app is still running, then reload.") + "</p>"; });

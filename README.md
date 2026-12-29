@@ -1,5 +1,7 @@
 # Night Shift
 
+**Try it here: https://aroushirfan.github.io/night-shift/**
+
 A small team of AI helpers that watches satellites at night and tells you which ones may come too close to something.
 
 ![A dotted Earth with satellites around it, and the three most important warnings](docs/screenshot.png)
@@ -7,7 +9,7 @@ A small team of AI helpers that watches satellites at night and tells you which 
 ## The problem
 Space is full of satellites and old junk. Every day a public list warns when two things will pass close to each other. On one evening there were **2,448 warnings for just 45 satellites**. Nobody in a small team can read all that.
 
-Night Shift reads the list, picks the ones that matter, and leaves the decision to a person.
+Night Shift reads the list, picks the ones that matter, and leaves the decision to a person. In the morning you can copy a short note for the next person.
 
 ## The team
 
@@ -41,8 +43,8 @@ It got better because the new team argues, and because the AI is now told the ru
 
 **On a real night the AI still made a mistake.** There were 2,455 warnings. The team showed the 23 that mattered most and argued about 6 of them. For one, a satellite called InnoCube, the AI said it could wait. The safety rule said a person must look now, and the rule won. That's why the AI doesn't decide alone.
 
-## Try it
-You need [Python](https://www.python.org/downloads/) 3.11 or newer and Windows. Open PowerShell in this folder and paste these lines.
+## Run it on your computer
+The website above shows one saved night. On your own computer you can start new ones. You need [Python](https://www.python.org/downloads/) 3.11 or newer and Windows. Open PowerShell in this folder and paste these lines.
 
 ```powershell
 py -m venv .venv
